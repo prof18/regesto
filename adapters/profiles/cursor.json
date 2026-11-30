@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "cursor",
+  "display_name": "Cursor",
+  "detect": {"paths": ["~/.cursor"], "commands": ["agent"]},
+  "skills": {"targets": ["~/.cursor/skills"], "variant": "portable"},
+  "instructions": {"targets": [], "create": false},
+  "hooks": [{"protocol": "cursor-session-start-v1", "registrar": "cursor-hooks-json-v1", "settings": "~/.cursor/hooks.json"}],
+  "memory": [{"kind": "none"}],
+  "default_trust": "supervised"
+}

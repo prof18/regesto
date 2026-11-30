@@ -63,7 +63,7 @@ func planHooks(p *Plan, agents []adapters.Agent, sourceRoot string) error {
 				if err := appendSharedHookItem(p, item); err != nil {
 					return err
 				}
-			case "antigravity-hooks-json-v1", "claude-settings-json-v1", "copilot-hooks-json-v1":
+			case "antigravity-hooks-json-v1", "claude-settings-json-v1", "copilot-hooks-json-v1", "cursor-hooks-json-v1":
 				if hook.Settings == "" {
 					return fmt.Errorf("integration %q: hook registrar %s has no target", agent.Name, hook.Registrar)
 				}
@@ -84,6 +84,9 @@ func planHooks(p *Plan, agents []adapters.Agent, sourceRoot string) error {
 					}
 					if hook.Registrar == "copilot-hooks-json-v1" {
 						g.merge = mergeCopilotHooks
+					}
+					if hook.Registrar == "cursor-hooks-json-v1" {
+						g.merge = mergeCursorHooks
 					}
 				} else if g.registrar != hook.Registrar {
 					return fmt.Errorf("integration %q: hook settings %s shared by incompatible registrars %s and %s", agent.Name, hook.Settings, g.registrar, hook.Registrar)
@@ -310,6 +313,67 @@ func mergeCopilotHooks(body []byte, commands []string) ([]byte, bool, error) {
 		return nil, false, err
 	}
 	return out, s.allPresent(commands), nil
+}
+
+// mergeCursorHooks registers sessionStart commands in Cursor's user
+// hooks.json layout ({"version":1,"hooks":{"sessionStart":[{"command":…}]}}).
+// Foreign hook events and foreign sessionStart entries are preserved.
+func mergeCursorHooks(body []byte, commands []string) ([]byte, bool, error) {
+	if err := validateUniqueJSON(body); err != nil {
+		return nil, false, err
+	}
+	var root map[string]any
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+	if err := decoder.Decode(&root); err != nil {
+		return nil, false, fmt.Errorf("invalid JSON: %w", err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return nil, false, fmt.Errorf("settings must contain exactly one JSON object")
+		}
+		return nil, false, fmt.Errorf("invalid trailing JSON: %w", err)
+	}
+	if root == nil {
+		return nil, false, fmt.Errorf("settings must be a JSON object")
+	}
+	if _, ok := root["version"]; !ok {
+		root["version"] = json.Number("1")
+	}
+	hooks, ok := root["hooks"].(map[string]any)
+	if !ok {
+		if root["hooks"] != nil {
+			return nil, false, fmt.Errorf("hooks must be an object")
+		}
+		hooks = map[string]any{}
+		root["hooks"] = hooks
+	}
+	sessions, ok := hooks["sessionStart"].([]any)
+	if !ok && hooks["sessionStart"] != nil {
+		return nil, false, fmt.Errorf("hooks.sessionStart must be an array")
+	}
+	found := map[string]bool{}
+	for _, raw := range sessions {
+		entry, _ := raw.(map[string]any)
+		if command, _ := entry["command"].(string); command != "" {
+			found[command] = true
+		}
+	}
+	allPresent := true
+	for _, command := range commands {
+		if found[command] {
+			continue
+		}
+		allPresent = false
+		sessions = append(sessions, map[string]any{"command": command, "timeout": json.Number("15")})
+	}
+	hooks["sessionStart"] = sessions
+	out, err := json.MarshalIndent(root, "", "  ")
+	if err != nil {
+		return nil, false, err
+	}
+	return append(out, '\n'), allPresent, nil
 }
 
 // mergeAntigravityHooks registers PreInvocation handlers under the

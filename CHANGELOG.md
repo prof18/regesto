@@ -4,6 +4,14 @@ What changed, for the people using it. Each release's section is what the releas
 publishes as its notes — the local release scripts read it from here and refuse to prepare
 or publish a version that has no section, so this file cannot fall behind.
 
+## 0.8.4
+
+**Cursor is a built-in integration.** `regesto install` can link portable skills into
+`~/.cursor/skills` and register a `sessionStart` hook in `~/.cursor/hooks.json` that
+injects knowledge-base context as JSON `additional_context`. The same install covers
+Cursor IDE and Cursor CLI. MCP stays a manual client step — see
+[Cursor setup](docs/setup-cursor.md).
+
 ## 0.8.3
 
 **`regesto upgrade` no longer leaves backups inside the skill folders.** Since 0.8.2, updating

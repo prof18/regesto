@@ -1,0 +1,7 @@
+{
+  "session_id": "cursor-fixture-session",
+  "is_background_agent": false,
+  "composer_mode": "agent",
+  "cwd": "{{cwd}}",
+  "workspace_roots": ["{{cwd}}"]
+}

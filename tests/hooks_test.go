@@ -118,6 +118,40 @@ func TestCopilotHookJSONContextAndFailOpenFraming(t *testing.T) {
 	}
 }
 
+func TestCursorHookJSONContextAndFailOpenFraming(t *testing.T) {
+	cfg, cwd := hookConfig(t)
+	stdout, stderr, err := runHookDirect(t, cfg, "cursor-session-start-v1", hookFixture(t, "cursor-session.json", cwd))
+	if err != nil || stderr != "" {
+		t.Fatalf("Cursor sessionStart: err=%v stderr=%q", err, stderr)
+	}
+	var response struct {
+		AdditionalContext string `json:"additional_context"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &response); err != nil {
+		t.Fatalf("Cursor response is not one JSON object: %q (%v)", stdout, err)
+	}
+	if !strings.Contains(response.AdditionalContext, "Hook fixture fact") {
+		t.Fatalf("Cursor additional_context missing the scoped index:\n%s", stdout)
+	}
+	// Cursor sessionStart may omit directories; fall back through workspace_roots then Getwd.
+	stdout, stderr, err = runHookDirect(t, cfg, "cursor-session-start-v1", []byte(`{"session_id":"s","cwd":"/path/that/does/not/exist","workspace_roots":["`+cwd+`"]}`))
+	if err != nil || stderr != "" {
+		t.Fatalf("Cursor workspace_roots fallback: err=%v stderr=%q", err, stderr)
+	}
+	if err := json.Unmarshal([]byte(stdout), &response); err != nil || !strings.Contains(response.AdditionalContext, "Hook fixture fact") {
+		t.Fatalf("Cursor workspace_roots fallback missing index: %q (%v)", stdout, err)
+	}
+	for name, payload := range map[string][]byte{
+		"malformed":     hookFixture(t, "malformed.json", cwd),
+		"duplicate key": []byte(`{"cwd":"` + cwd + `","cwd":"` + cwd + `"}`),
+	} {
+		stdout, stderr, err = runHookDirect(t, cfg, "cursor-session-start-v1", payload)
+		if err != nil || stdout != "{}" || stderr == "" {
+			t.Fatalf("%s Cursor hook: stdout=%q stderr=%q err=%v", name, stdout, stderr, err)
+		}
+	}
+}
+
 func TestOpencodeHookTextContextAndFailOpenFraming(t *testing.T) {
 	cfg, cwd := hookConfig(t)
 	stdout, stderr, err := runHookDirect(t, cfg, "opencode-chat-message-v1", hookFixture(t, "opencode-message.json", cwd))
@@ -430,7 +464,7 @@ func TestHookCompatibilityWrappersForwardAndFailOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	for _, relative := range []string{"adapters/antigravity/hooks/pre-invocation.sh", "adapters/claude/hooks/session-start.sh", "adapters/copilot/hooks/session-start.sh", "adapters/hermes/hooks/pre-llm.sh"} {
+	for _, relative := range []string{"adapters/antigravity/hooks/pre-invocation.sh", "adapters/claude/hooks/session-start.sh", "adapters/copilot/hooks/session-start.sh", "adapters/cursor/hooks/session-start.sh", "adapters/hermes/hooks/pre-llm.sh"} {
 		writeAt(t, root, relative, string(files[relative]))
 		if err := os.Chmod(filepath.Join(root, filepath.FromSlash(relative)), 0o755); err != nil {
 			t.Fatal(err)
@@ -456,6 +490,11 @@ func TestHookCompatibilityWrappersForwardAndFailOpen(t *testing.T) {
 	if output, err := copilot.CombinedOutput(); err != nil || string(output) != "plain-context" {
 		t.Fatalf("Copilot wrapper: output=%q err=%v", output, err)
 	}
+	cursor := exec.Command(filepath.Join(root, "adapters", "cursor", "hooks", "session-start.sh"))
+	cursor.Stdin = strings.NewReader("{malformed")
+	if output, err := cursor.CombinedOutput(); err != nil || string(output) != "plain-context" {
+		t.Fatalf("Cursor wrapper: output=%q err=%v", output, err)
+	}
 	writeAt(t, root, "bin/regesto-hook", "#!/bin/sh\ncat >/dev/null\nexit 42\n")
 	if err := os.Chmod(engine, 0o755); err != nil {
 		t.Fatal(err)
@@ -469,6 +508,11 @@ func TestHookCompatibilityWrappersForwardAndFailOpen(t *testing.T) {
 	copilot.Stdin = strings.NewReader("{malformed")
 	if output, err := copilot.CombinedOutput(); err != nil || string(output) != "{}" {
 		t.Fatalf("Copilot wrapper fail-open: output=%q err=%v", output, err)
+	}
+	cursor = exec.Command(filepath.Join(root, "adapters", "cursor", "hooks", "session-start.sh"))
+	cursor.Stdin = strings.NewReader("{malformed")
+	if output, err := cursor.CombinedOutput(); err != nil || string(output) != "{}" {
+		t.Fatalf("Cursor wrapper fail-open: output=%q err=%v", output, err)
 	}
 	antigravity = exec.Command(filepath.Join(root, "adapters", "antigravity", "hooks", "pre-invocation.sh"))
 	antigravity.Stdin = strings.NewReader("{malformed")

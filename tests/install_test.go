@@ -42,7 +42,7 @@ func materializeInstallHook(t *testing.T, root string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, relative := range []string{"adapters/antigravity/hooks/pre-invocation.sh", "adapters/claude/hooks/session-start.sh", "adapters/copilot/hooks/session-start.sh", "adapters/hermes/hooks/pre-llm.sh"} {
+	for _, relative := range []string{"adapters/antigravity/hooks/pre-invocation.sh", "adapters/claude/hooks/session-start.sh", "adapters/copilot/hooks/session-start.sh", "adapters/cursor/hooks/session-start.sh", "adapters/hermes/hooks/pre-llm.sh"} {
 		path := filepath.Join(root, filepath.FromSlash(relative))
 		writeAt(t, root, relative, string(files[relative]))
 		if err := os.Chmod(path, 0o755); err != nil {
@@ -297,6 +297,95 @@ func TestCopilotHookRegistrationMergesLosslesslyInFlatLayout(t *testing.T) {
 	}
 	if third.Changes() != 0 {
 		t.Fatalf("nested equivalent command re-registered: %d changes", third.Changes())
+	}
+}
+
+func TestCursorHookRegistrationMergesLosslessly(t *testing.T) {
+	home := installHome(t)
+	if err := os.MkdirAll(filepath.Join(home, ".cursor"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	cfg := installConfig(t, root, `"cursor"`)
+	hookCommand := filepath.Join(root, "adapters", "cursor", "hooks", "session-start.sh")
+	existing := `{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      { "command": "./hooks/keep-me-foreign.sh", "timeout": 5 }
+    ],
+    "preToolUse": [
+      { "command": "./hooks/audit.sh" }
+    ]
+  }
+}
+`
+	settings := filepath.Join(home, ".cursor", "hooks.json")
+	if err := os.WriteFile(settings, []byte(existing), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	plan, err := regestoinstall.Build(cfg, regestoinstall.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var hookItem *regestoinstall.Item
+	for i := range plan.Items {
+		if plan.Items[i].Kind == "hook" {
+			hookItem = &plan.Items[i]
+			break
+		}
+	}
+	if hookItem == nil || hookItem.Action != "update" {
+		t.Fatalf("cursor hook plan = %+v", hookItem)
+	}
+	if _, err := regestoinstall.Apply(plan); err != nil {
+		t.Fatal(err)
+	}
+	body := string(mustRead(t, settings))
+	for _, want := range []string{`"./hooks/keep-me-foreign.sh"`, `"./hooks/audit.sh"`, `"preToolUse"`, hookCommand, `"timeout": 15`} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("merged cursor hooks lost %q:\n%s", want, body)
+		}
+	}
+	var parsed struct {
+		Version json.Number `json:"version"`
+		Hooks   struct {
+			SessionStart []struct {
+				Command string      `json:"command"`
+				Timeout json.Number `json:"timeout"`
+			} `json:"sessionStart"`
+			PreToolUse []struct {
+				Command string `json:"command"`
+			} `json:"preToolUse"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal([]byte(body), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	if parsed.Version.String() != "1" {
+		t.Fatalf("cursor hooks version = %q", parsed.Version)
+	}
+	if len(parsed.Hooks.PreToolUse) != 1 || parsed.Hooks.PreToolUse[0].Command != "./hooks/audit.sh" {
+		t.Fatalf("cursor lost foreign preToolUse:\n%s", body)
+	}
+	regestoEntries := 0
+	for _, entry := range parsed.Hooks.SessionStart {
+		if entry.Command == hookCommand {
+			regestoEntries++
+			if entry.Timeout.String() != "15" {
+				t.Fatalf("cursor handler timeout = %q, want 15", entry.Timeout)
+			}
+		}
+	}
+	if regestoEntries != 1 {
+		t.Fatalf("cursor registered %d times, want once", regestoEntries)
+	}
+	second, err := regestoinstall.Build(cfg, regestoinstall.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.Changes() != 0 {
+		t.Fatalf("second cursor plan has %d changes", second.Changes())
 	}
 }
 
