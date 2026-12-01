@@ -302,6 +302,49 @@ func TestDoctorCopilotCapabilitiesAndDeterministicPlan(t *testing.T) {
 	}
 }
 
+func TestDoctorCursorCapabilitiesAndDeterministicPlan(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	if err := os.MkdirAll(filepath.Join(home, ".cursor"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	root := t.TempDir()
+	materializeInstallHook(t, root)
+	cfgPath := filepath.Join(root, "config.toml")
+	if err := os.WriteFile(cfgPath, []byte("machine = \"cursorbox\"\nintegrations = [\"cursor\"]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := runDoctorJSON(t, cfgPath)
+	if got.Status != "warning" || len(got.Integrations) != 1 || got.Integrations[0].ID != "cursor" {
+		t.Fatalf("uninstalled cursor diagnostic = %q %+v", got.Status, got.Integrations)
+	}
+	installCmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfgPath, "install")
+	installCmd.Dir = repoRoot(t)
+	installCmd.Env = append(os.Environ(), "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	if out, err := installCmd.CombinedOutput(); err != nil {
+		t.Fatalf("cursor install: %v\n%s", err, out)
+	}
+	installed, raw := runDoctorJSON(t, cfgPath)
+	if installed.Status != "ok" {
+		t.Fatalf("installed cursor status = %q; json=%s", installed.Status, raw)
+	}
+	integration := installed.Integrations[0]
+	if len(integration.Capabilities.Hooks) != 1 ||
+		integration.Capabilities.Hooks[0].Protocol != "cursor-session-start-v1" ||
+		integration.Capabilities.Hooks[0].Status != "ok" {
+		t.Fatalf("cursor hook capability = %+v", integration.Capabilities.Hooks)
+	}
+	if len(integration.Capabilities.Memory) != 1 || integration.Capabilities.Memory[0].Kind != "none" || integration.Capabilities.Memory[0].Status != "unsupported" {
+		t.Fatalf("cursor memory capability = %+v", integration.Capabilities.Memory)
+	}
+	if _, err := os.Stat(filepath.Join(home, ".cursor", "hooks.json")); err != nil {
+		t.Fatalf("cursor hook registration missing: %v", err)
+	}
+	if link, err := os.Readlink(filepath.Join(home, ".cursor", "skills", "regesto-search")); err != nil || !strings.HasSuffix(link, filepath.Join(".state", "integrations", "cursor", "skills", "regesto-search")) {
+		t.Fatalf("cursor skill link = %q err=%v", link, err)
+	}
+}
+
 func TestDoctorAntigravityCapabilitiesAndDeterministicPlan(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

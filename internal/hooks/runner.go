@@ -82,6 +82,30 @@ func Run(cfg *config.Config, protocol string, input io.Reader, output, diagnosti
 		}
 		return nil
 
+	case "cursor-session-start-v1":
+		// Cursor parses hook stdout as one JSON object and injects a
+		// top-level additional_context string into the session's initial
+		// system context. Every failure path answers with an empty
+		// object: the session must still start.
+		response := []byte("{}")
+		if readErr != nil {
+			diagnose(diagnostic, protocol, readErr)
+		} else if context, err := runCursor(cfg, payload); err != nil {
+			diagnose(diagnostic, protocol, err)
+		} else if context != "" {
+			response, err = json.Marshal(struct {
+				AdditionalContext string `json:"additional_context"`
+			}{AdditionalContext: context})
+			if err != nil {
+				diagnose(diagnostic, protocol, err)
+				response = []byte("{}")
+			}
+		}
+		if _, err := output.Write(response); err != nil {
+			diagnose(diagnostic, protocol, err)
+		}
+		return nil
+
 	case "hermes-pre-llm-v1":
 		response := []byte("{}")
 		if readErr != nil {

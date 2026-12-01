@@ -30,6 +30,9 @@ func failOpenHook(args []string, output, diagnostic io.Writer, cause error) erro
 	case "copilot-session-start-v1":
 		_, _ = io.WriteString(output, "{}")
 		return nil
+	case "cursor-session-start-v1":
+		_, _ = io.WriteString(output, "{}")
+		return nil
 	case "hermes-pre-llm-v1":
 		_, _ = io.WriteString(output, "{}")
 		return nil

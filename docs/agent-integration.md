@@ -23,6 +23,7 @@ doctor` show their resolved local values.
 | `claude` | Claude Code | paths=`~/.claude`; commands=`claude` | variant=`portable`; targets=`~/.claude/skills` | targets=`~/.claude/CLAUDE.md`; create=`false` | `claude-session-start-v1` / `claude-settings-json-v1` / `~/.claude/settings.json` | `markdown-glob-v1` / `~/.claude/projects/*/memory` | none | `supervised` |
 | `codex` | Codex | paths=`~/.codex`; commands=`codex` | variant=`portable`; targets=`~/.agents/skills`; previous=`~/.codex/skills` | targets=`~/.codex/AGENTS.md`; create=`false` | none | `markdown-glob-v1` / `~/.codex/memories` | `raw_memories.md` | `supervised` |
 | `copilot` | GitHub Copilot CLI | paths=`~/.copilot`; commands=`copilot` | variant=`portable`; targets=`~/.agents/skills`; previous=`~/.copilot/skills` | targets=`~/.copilot/instructions/regesto.instructions.md`; create=`true` | `copilot-session-start-v1` / `copilot-hooks-json-v1` / `~/.copilot/hooks/regesto.json` | `none` | none | `supervised` |
+| `cursor` | Cursor | paths=`~/.cursor`; commands=`agent` | variant=`portable`; targets=`~/.cursor/skills` | targets=none; create=`false` | `cursor-session-start-v1` / `cursor-hooks-json-v1` / `~/.cursor/hooks.json` | `none` | none | `supervised` |
 | `generic` | Generic integration | paths=none; commands=none | variant=`portable`; targets=none | targets=none; create=`false` | `none` / `none` | `none` | none | `quarantine` |
 | `hermes` | Hermes | paths=`~/.hermes`; commands=`hermes` | variant=`portable`; targets=`~/.hermes/skills` | targets=`~/.hermes/SOUL.md`; create=`false` | `hermes-pre-llm-v1` / `hermes-config-yaml-v1` / `~/.hermes/config.yaml` | `markdown-glob-v1` / `~/.hermes/memories` | none | `quarantine` |
 | `opencode` | OpenCode | paths=`~/.config/opencode`; commands=`opencode` | variant=`portable`; targets=`~/.agents/skills`; previous=`~/.config/opencode/skills` | targets=`~/.config/opencode/AGENTS.md`; create=`true` | `opencode-chat-message-v1` / `opencode-plugin-file-v1` / `~/.config/opencode/plugins/regesto.ts` | `none` | none | `supervised` |
@@ -35,8 +36,8 @@ harvest; exclusions and all raw profile fields are available in the profile JSON
 
 Codex, Copilot, OpenCode, and pi all read the shared `~/.agents/skills` directory as well
 as their own, so their profiles install there and one copy of each skill serves all four.
-Claude Code and Antigravity do not read it, and Hermes reads it only when added to its
-`skills.external_dirs`, so those three keep their own directories.
+Claude Code, Antigravity, and Cursor do not read it, and Hermes reads it only when added
+to its `skills.external_dirs`, so those keep their own directories.
 
 Their `previous` targets are where earlier versions linked the skills. Every install
 removes Regesto's links from those directories, and it removes only links that point at
@@ -47,7 +48,7 @@ Every built-in integration installs the same skill text. A machine that links
 no host loads a Regesto skill twice — except OpenCode, where those stay separate
 directories (see below).
 
-Four profiles declare `memory: none`, because harvest reads markdown and their sessions
+Five profiles declare `memory: none`, because harvest reads markdown and their sessions
 are in another format:
 
 | Profile | Native session store |
@@ -86,6 +87,7 @@ its own global `~/.gemini/antigravity-cli/skills`. The rest is per host:
 | Antigravity CLI | first `PreInvocation` per conversation injects JSON `injectSteps` | deterministic on the first model call when registration is current | protocol, merge, fail-open, and installer contract tests; live-host verification is release evidence |
 | Claude Code | `SessionStart` injects context | deterministic at the declared hook event | protocol, merge, fail-open, and installer contract tests; live-host verification is release evidence |
 | Copilot CLI | `SessionStart` injects JSON `additionalContext` | deterministic at the declared hook event | protocol, merge, fail-open, and installer contract tests; live-host verification is release evidence |
+| Cursor | `sessionStart` injects JSON `additional_context` | deterministic at the declared hook event | protocol, merge, fail-open, and installer contract tests; live-host verification is release evidence |
 | Hermes | first `pre_llm_call` per session injects JSON context | deterministic on the first turn when registration is current | protocol, session-bound, YAML recipe, allowlist, and installer contract tests; live-host verification is release evidence |
 | OpenCode | first user message per session injects context through the Regesto plugin | deterministic on the first turn of each session when the plugin link is current | protocol, link, fail-open, and installer contract tests; live-host verification is release evidence |
 | Pi | first `before_agent_start` per session injects a persistent custom message | deterministic on the first turn of each session when the extension link is current | protocol, link, fail-open, and installer contract tests; live-host verification is release evidence |

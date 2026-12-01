@@ -15,6 +15,7 @@ func TestHookConfigFailuresUseHostValidFraming(t *testing.T) {
 		{protocol: "antigravity-pre-invocation-v1", want: "{}"},
 		{protocol: "claude-session-start-v1", want: ""},
 		{protocol: "copilot-session-start-v1", want: "{}"},
+		{protocol: "cursor-session-start-v1", want: "{}"},
 		{protocol: "hermes-pre-llm-v1", want: "{}"},
 		{protocol: "opencode-chat-message-v1", want: ""},
 		{protocol: "pi-before-agent-start-v1", want: ""},

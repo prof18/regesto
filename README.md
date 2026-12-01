@@ -108,7 +108,7 @@ During initialization, Regesto detects supported agents installed on this machin
 adds them to `config.toml`. Check that the list matches the agents you want to connect:
 
 ```toml
-integrations = ["antigravity", "claude", "codex", "copilot", "hermes"]
+integrations = ["antigravity", "claude", "codex", "copilot", "cursor", "hermes"]
 ```
 
 Keep only the integrations you use. Detection only fills in the first version of this
@@ -150,12 +150,13 @@ optional.
 | Claude Code | A session-start hook injects relevant context automatically | [Claude Code setup](docs/setup-claude-code.md) |
 | Hermes | A first-turn hook injects relevant context when its hook registration is current | [Hermes setup](docs/setup-hermes.md) |
 | Copilot | A session-start hook injects relevant context as JSON before the first turn; the same install covers Copilot in VS Code | [Copilot setup](docs/setup-copilot.md) |
+| Cursor | A sessionStart hook injects relevant context as JSON; the same install covers Cursor IDE and Cursor CLI | [Cursor setup](docs/setup-cursor.md) |
 | Codex | Persistent instructions tell it when to search; skills provide the search and write procedures | [Codex setup](docs/setup-codex.md) |
 | OpenCode | An auto-discovered plugin injects relevant context on the first message of each session | [OpenCode setup](docs/setup-opencode.md) |
 | Pi | An auto-discovered extension injects relevant context on the first prompt of each session | [Pi setup](docs/setup-pi.md) |
 
-Antigravity, Claude, Copilot, Hermes, OpenCode, and Pi can enforce consultation at their
-supported hook boundaries. Codex has no equivalent built-in startup hook, so its
+Antigravity, Claude, Copilot, Cursor, Hermes, OpenCode, and Pi can enforce consultation at
+their supported hook boundaries. Codex has no equivalent built-in startup hook, so its
 consultation is instruction-driven. The [integration matrix](docs/agent-integration.md)
 contains the exact capability reference.
 
