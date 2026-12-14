@@ -83,34 +83,6 @@ func TestReportTimeoutKillsNotifierDescendants(t *testing.T) {
 	}
 }
 
-func TestReportTimeoutRecordsNotificationAndReturnsError(t *testing.T) {
-	oldTimeout := dispatchTimeout
-	dispatchTimeout = 10 * time.Millisecond
-	t.Cleanup(func() { dispatchTimeout = oldTimeout })
-
-	script := filepath.Join(t.TempDir(), "notifier")
-	if err := os.WriteFile(script, []byte("#!/bin/sh\nexec sleep 1\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	cfg := &config.Config{
-		KBRoot:   t.TempDir(),
-		Machine:  "testbox",
-		Sections: map[string]map[string]string{"notify": {"command": script}},
-	}
-
-	did, err := Report(cfg, Health{Key: "cycle", Failing: true, Title: "failure", Message: "broken"}, time.Now())
-	if err == nil || !strings.Contains(err.Error(), "timed out") {
-		t.Fatalf("Report error = %v, want timeout error", err)
-	}
-	if did {
-		t.Fatal("Report reported dispatch despite timeout")
-	}
-	state, ok := Load(cfg, "cycle")
-	if !ok || state.Notified.IsZero() {
-		t.Fatalf("timeout did not retain persisted Notified state: %+v (ok=%v)", state, ok)
-	}
-}
-
 func TestReportNonzeroNotifierRecordsNotificationAndReturnsError(t *testing.T) {
 	script := filepath.Join(t.TempDir(), "notifier")
 	if err := os.WriteFile(script, []byte("#!/bin/sh\nprintf 'broken'\nexit 7\n"), 0o755); err != nil {

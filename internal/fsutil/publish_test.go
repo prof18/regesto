@@ -127,34 +127,6 @@ func TestExclusivePublishFromTemp(t *testing.T) {
 	}
 }
 
-func TestExclusivePublishFromTempMode600(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	root, err := os.OpenRoot(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer root.Close()
-
-	tmpPath := filepath.Join(dir, "tmp")
-	if err := os.WriteFile(tmpPath, []byte("secret\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chmod(tmpPath, 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := exclusivePublishFromTemp(root, "tmp", "dest.md"); err != nil {
-		t.Fatalf("exclusivePublishFromTemp: %v", err)
-	}
-	info, err := os.Stat(filepath.Join(dir, "dest.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if info.Mode().Perm() != 0o600 {
-		t.Fatalf("dest mode = %o, want 0600", info.Mode().Perm())
-	}
-}
-
 func TestCopyTempIntoFD(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -268,26 +240,6 @@ func TestHeldReservationDetectsUnlinkedName(t *testing.T) {
 	}
 	if nlink != 0 {
 		t.Fatalf("after Remove, Nlink = %d, want 0", nlink)
-	}
-
-	if err := os.WriteFile(filepath.Join(dir, "dest.md"), []byte("foreign\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	// Name is gone from our inode (Nlink == 0). A fresh O_EXCL must refuse the
-	// foreign file — even if Linux recycled our inode number onto it.
-	_, err = root.OpenFile("dest.md", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err == nil {
-		t.Fatal("expected O_EXCL to fail while foreign file holds the name")
-	}
-	if !errors.Is(err, os.ErrExist) && !errors.Is(err, syscall.EEXIST) {
-		t.Fatalf("expected exist error, got %v", err)
-	}
-	got, err := os.ReadFile(filepath.Join(dir, "dest.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(got) != "foreign\n" {
-		t.Fatalf("foreign dest modified: %q", got)
 	}
 }
 

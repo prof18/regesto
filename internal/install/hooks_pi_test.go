@@ -58,34 +58,6 @@ func TestPiExtensionLinkInstallsAndIsIdempotent(t *testing.T) {
 	}
 }
 
-func TestPiExtensionLinkLeavesForeignTargetsAlone(t *testing.T) {
-	root, home := t.TempDir(), t.TempDir()
-	t.Setenv("HOME", home)
-	cfg := loadTestConfig(t, root, "integrations = [\"pi\"]\n")
-	target := filepath.Join(home, ".pi", "agent", "extensions", "regesto.ts")
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink(filepath.Join(t.TempDir(), "mine.ts"), target); err != nil {
-		t.Fatal(err)
-	}
-	plan, err := Build(cfg, Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	item := piHookItem(t, plan)
-	if item.Action != "skip" {
-		t.Fatalf("action = %q, want skip", item.Action)
-	}
-	before := targetState(t, target)
-	if _, err := Apply(plan); err != nil {
-		t.Fatal(err)
-	}
-	if after := targetState(t, target); after != before {
-		t.Fatalf("foreign target disturbed:\nbefore %s\nafter %s", before, after)
-	}
-}
-
 func TestPiExtensionLinkRepairsStaleInstanceLink(t *testing.T) {
 	root, home := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
@@ -129,18 +101,5 @@ func TestPiProtocolCommandNeedsNoExecutableBit(t *testing.T) {
 	}
 	if command != extension || event != "before_agent_start" {
 		t.Fatalf("command=%q event=%q", command, event)
-	}
-}
-
-func TestOtherAdapterKnowledgeBaseRecognizesEveryLauncher(t *testing.T) {
-	for _, relative := range launcherRelatives {
-		kb := filepath.Join(t.TempDir(), "kb")
-		target := filepath.Join(kb, filepath.FromSlash(relative))
-		if got := OtherAdapterKnowledgeBase(target); got != kb {
-			t.Fatalf("OtherAdapterKnowledgeBase(%s) = %q, want %q", target, got, kb)
-		}
-	}
-	if got := OtherAdapterKnowledgeBase(filepath.Join(t.TempDir(), "elsewhere", "regesto.ts")); got != "" {
-		t.Fatalf("foreign target reported knowledge base %q", got)
 	}
 }

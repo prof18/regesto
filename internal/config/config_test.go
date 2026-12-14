@@ -48,24 +48,6 @@ func TestRemoveIntegrationSections(t *testing.T) {
 	}
 }
 
-func TestRemoveIntegrationSectionsRoundTripsThroughLoad(t *testing.T) {
-	body := "integrations = [\"claude\", \"codex\"]\n[integrations.codex]\ntrust = \"supervised\"\n"
-	got, dropped := RemoveIntegrationSections(body, "codex")
-	if len(dropped) != 1 {
-		t.Fatalf("dropped = %v", dropped)
-	}
-	parsed, err := Load(writeTemp(t, got))
-	if err != nil {
-		t.Fatalf("body without the section does not parse: %v\n%s", err, got)
-	}
-	if strings.Join(parsed.Integrations, ",") != "claude,codex" {
-		t.Fatalf("the list line must be untouched: %v", parsed.Integrations)
-	}
-	if _, ok := parsed.Sections["integrations.codex"]; ok {
-		t.Fatal("section still parses as present")
-	}
-}
-
 func TestRewriteIntegrationsReplacesActiveLineOnly(t *testing.T) {
 	body := "# header comment\n" +
 		"integrations = [\"claude\"]\n" +

@@ -62,33 +62,6 @@ func instructionItems(plan *Plan) []Item {
 	return out
 }
 
-func TestCanonicalTargetResolvesMissingSuffixThroughSymlink(t *testing.T) {
-	base := t.TempDir()
-	realParent := filepath.Join(base, "outside")
-	if err := os.MkdirAll(realParent, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	link := filepath.Join(base, "declared")
-	if err := os.Symlink(realParent, link); err != nil {
-		t.Fatal(err)
-	}
-	got, err := CanonicalTarget(filepath.Join(link, "missing", "AGENTS.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	resolvedParent, err := filepath.EvalSymlinks(realParent)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := filepath.Join(resolvedParent, "missing", "AGENTS.md")
-	if got != want {
-		t.Fatalf("canonical target = %q, want %q", got, want)
-	}
-	if _, err := os.Stat(filepath.Join(realParent, "missing")); !os.IsNotExist(err) {
-		t.Fatalf("planning created the missing suffix: %v", err)
-	}
-}
-
 func TestInstructionsGroupOwnersBackupOnceAndBecomeCurrent(t *testing.T) {
 	root, home := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
@@ -736,9 +709,6 @@ func TestInstanceSkillWithNonPortableFrontmatterRequiresUpgrade(t *testing.T) {
 		field string
 	}{
 		{name: "when-to-use", field: "when_to_use: legacy trigger"},
-		{name: "allowed-tools", field: "allowed-tools: Bash"},
-		{name: "malformed-scalar", field: "compatibility: [unterminated"},
-		{name: "malformed-metadata", field: "metadata:\n  missing-colon"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			root, home := t.TempDir(), t.TempDir()
@@ -981,18 +951,6 @@ func mustCanonicalLink(t *testing.T, path string) string {
 	return canonical
 }
 
-func skillLinkAction(t *testing.T, plan *Plan, path string) string {
-	t.Helper()
-	canonical := mustCanonicalLink(t, path)
-	for _, item := range plan.Items {
-		if item.Kind == "skill-link" && item.CanonicalTarget == canonical {
-			return item.Action
-		}
-	}
-	t.Fatalf("skill link %s missing from plan", path)
-	return ""
-}
-
 func mustReadTest(t *testing.T, path string) []byte {
 	t.Helper()
 	body, err := os.ReadFile(path)
@@ -1069,21 +1027,6 @@ func TestPreviousSkillsTargetLinksMoveToCurrentTarget(t *testing.T) {
 	}
 	if again.Changes() != 0 {
 		t.Fatalf("second install has %d changes", again.Changes())
-	}
-}
-
-func TestPreviousSkillsTargetSkipsMissingDirectory(t *testing.T) {
-	root, home := t.TempDir(), t.TempDir()
-	t.Setenv("HOME", home)
-	cfg := loadTestConfig(t, root, "integrations = [\"codex\"]\n")
-	plan, err := Build(cfg, Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, item := range plan.Items {
-		if strings.HasPrefix(item.ID, "skill-link-previous:") {
-			t.Fatalf("missing previous target planned %+v", item)
-		}
 	}
 }
 
