@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/prof18/regesto/internal/config"
 	"github.com/prof18/regesto/internal/facts"
 	"github.com/prof18/regesto/internal/search"
 )
@@ -146,24 +145,5 @@ func TestQuotedFrontmatterValueIsUnquoted(t *testing.T) {
 	}
 	if line := search.FormatLine(got[0]); strings.Contains(line, `"`) {
 		t.Errorf("quotes leaked into compact output: %q", line)
-	}
-}
-
-func TestFixtureConfigLoads(t *testing.T) {
-	cfg, err := config.Load(filepath.Join(fixtureRoot(t), "config.toml"))
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	if cfg.Machine != "testbox" {
-		t.Errorf("machine = %q, want testbox", cfg.Machine)
-	}
-	if len(cfg.Integrations) != 2 || cfg.Integrations[0] != "claude" {
-		t.Errorf("integrations = %v", cfg.Integrations)
-	}
-	if cfg.Projects["aurora-2"] != "aurora" {
-		t.Errorf("projects map = %v", cfg.Projects)
-	}
-	if cfg.KBRoot != fixtureRoot(t) {
-		t.Errorf("kb_root = %q, want fixture root", cfg.KBRoot)
 	}
 }

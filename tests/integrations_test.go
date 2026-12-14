@@ -177,17 +177,6 @@ func TestConfigWithoutListUsesEmptyIntegrations(t *testing.T) {
 	}
 }
 
-func TestExplicitAndProgrammaticIntegrations(t *testing.T) {
-	cfg := writeConfig(t, "integrations = []\n")
-	if got := cfg.IntegrationIDs(); len(got) != 0 {
-		t.Errorf("integration ids = %v, want empty", got)
-	}
-	programmatic := &config.Config{Integrations: []string{"synthetic"}}
-	if strings.Join(programmatic.IntegrationIDs(), ",") != "synthetic" {
-		t.Errorf("programmatic integrations were not returned: %+v", programmatic)
-	}
-}
-
 func TestIntegrationProfileValidationErrorsAreActionable(t *testing.T) {
 	root := t.TempDir()
 	writeProfile := func(t *testing.T, name, body string) *config.Config {

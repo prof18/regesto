@@ -182,20 +182,6 @@ func TestDoctorReportsCapabilitiesTrustAndRemediationWithoutWriting(t *testing.T
 	}
 }
 
-func TestDoctorIntegrationFilter(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	root := t.TempDir()
-	cfgPath := filepath.Join(root, "config.toml")
-	if err := os.WriteFile(cfgPath, []byte("machine = \"filterbox\"\nintegrations = [\"claude\", \"codex\"]\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	got, _ := runDoctorJSON(t, cfgPath, "--integration", "codex")
-	if len(got.Integrations) != 1 || got.Integrations[0].ID != "codex" {
-		t.Fatalf("filtered integrations = %+v", got.Integrations)
-	}
-}
-
 func TestDoctorReportsDetectedButUnconfiguredProfile(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

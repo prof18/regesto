@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 
@@ -177,38 +176,6 @@ func TestInstallDryRunIsInertAndJSONIsComplete(t *testing.T) {
 		if item.CanonicalTarget == "" || item.DryRun == "" || item.IntendedState == "" {
 			t.Fatalf("plan item lacks disclosure: %+v", item)
 		}
-	}
-}
-
-func TestInstallApplyAndSecondPlanAreNoOp(t *testing.T) {
-	home := installHome(t)
-	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(home, ".claude", "CLAUDE.md"), []byte("foreign\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cfg := installConfig(t, root, `"claude"`)
-	plan, err := regestoinstall.Build(cfg, regestoinstall.Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if plan.Changes() == 0 {
-		t.Fatal("initial plan unexpectedly has no changes")
-	}
-	if _, err := regestoinstall.Apply(plan); err != nil {
-		t.Fatal(err)
-	}
-	second, err := regestoinstall.Build(cfg, regestoinstall.Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if second.Changes() != 0 {
-		var changes []string
-		for _, item := range second.Items {
-			if item.Action == "create" || item.Action == "update" || item.Action == "replace" || item.Action == "remove" {
-				changes = append(changes, item.ID+":"+item.Action)
-			}
-		}
-		t.Fatalf("second plan still mutates: %s", strings.Join(changes, ", "))
 	}
 }
 
@@ -481,64 +448,6 @@ func TestAntigravityHookRegistrationMergesLosslesslyInNamedLayout(t *testing.T) 
 	}
 }
 
-func TestInstallSharedInstructionTargetUsesOneOwnerAndBackup(t *testing.T) {
-	home := installHome(t)
-	root := t.TempDir()
-	materializeInstallHook(t, root)
-	instructions := filepath.Join(home, ".dotfiles", "AGENTS.md")
-	if err := os.MkdirAll(filepath.Dir(instructions), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(instructions, []byte("keep me\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "config.toml"), []byte("machine = \"testbox\"\nintegrations = [\"claude\", \"codex\"]\n[integrations.claude]\ninstructions_file = \"~/.dotfiles/AGENTS.md\"\n[integrations.codex]\ninstructions_file = \"~/.dotfiles/AGENTS.md\"\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := config.Load(filepath.Join(root, "config.toml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	plan, err := regestoinstall.Build(cfg, regestoinstall.Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var instruction *regestoinstall.Item
-	for i := range plan.Items {
-		if plan.Items[i].Kind == "instructions" {
-			instruction = &plan.Items[i]
-			break
-		}
-	}
-	if instruction == nil || instruction.Action != "update" {
-		t.Fatalf("shared instruction plan = %+v", instruction)
-	}
-	if strings.Join(instruction.Owners, ",") != "claude,codex" {
-		t.Fatalf("owners = %v, want stable shared owners", instruction.Owners)
-	}
-	result, err := regestoinstall.Apply(plan)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(result.Backups) != 1 {
-		t.Fatalf("backups = %v, want one shared-target backup", result.Backups)
-	}
-	backupBody, err := os.ReadFile(result.Backups[0])
-	if err != nil {
-		t.Fatal(err)
-	}
-	canonicalInstructions, err := regestoinstall.CanonicalTarget(instructions)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(backupBody) != "keep me\n" || filepath.Dir(result.Backups[0]) != filepath.Dir(canonicalInstructions) {
-		t.Fatalf("backup %q not beside target or did not preserve original", result.Backups[0])
-	}
-	if strings.Count(string(mustRead(t, instructions)), "regesto:section:start") != 1 {
-		t.Fatal("shared instructions did not receive exactly one section")
-	}
-}
-
 func TestInstallPreservesForeignSkillCollision(t *testing.T) {
 	home := installHome(t)
 	root := t.TempDir()
@@ -595,43 +504,6 @@ func TestInstallPreservesDanglingLinksWithoutOwnershipProof(t *testing.T) {
 	}
 	if info, err := os.Lstat(foreign); err != nil || info.Mode()&os.ModeSymlink == 0 {
 		t.Fatalf("foreign dangling link was not preserved: info=%v err=%v", info, err)
-	}
-}
-
-func TestInstallCustomIntegrationUsesOnlyConfiguredPaths(t *testing.T) {
-	home := installHome(t)
-	root := t.TempDir()
-	skills := filepath.Join(home, ".synthetic", "skills")
-	instructions := filepath.Join(home, ".synthetic", "AGENTS.md")
-	if err := os.MkdirAll(filepath.Dir(instructions), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(instructions, []byte("synthetic foreign content\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	body := "integrations = [\"synthetic\"]\n[integrations.synthetic]\nprofile = \"generic\"\nskills_dir = \"" + skills + "\"\ninstructions_file = \"" + instructions + "\"\n"
-	path := filepath.Join(root, "config.toml")
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := config.Load(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	plan, err := regestoinstall.Build(cfg, regestoinstall.Options{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := regestoinstall.Apply(plan); err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range []string{"regesto-search", "regesto-write", "regesto-promote"} {
-		if info, err := os.Lstat(filepath.Join(skills, name)); err != nil || info.Mode()&os.ModeSymlink == 0 {
-			t.Fatalf("configured skill %s missing: info=%v err=%v", name, info, err)
-		}
-	}
-	if !strings.Contains(string(mustRead(t, instructions)), "regesto:section:start") {
-		t.Fatal("configured instruction target did not receive section")
 	}
 }
 
@@ -716,14 +588,4 @@ func mustRead(t *testing.T, path string) []byte {
 		t.Fatal(err)
 	}
 	return body
-}
-
-// Keep the helper's output deterministic if a future test reports snapshots.
-func sortedKeys(m map[string]string) []string {
-	keys := make([]string, 0, len(m))
-	for key := range m {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }

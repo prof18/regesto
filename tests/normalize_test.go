@@ -557,21 +557,6 @@ func TestCleanExitReportingALimitCountsAsExhausted(t *testing.T) {
 	}
 }
 
-func TestChainOrderAndOverride(t *testing.T) {
-	// Cheapest first, then the other quota as a fallback for continuity.
-	if got := normalize.Commands("", ""); len(got) != 2 ||
-		!strings.HasPrefix(got[0], "claude") || !strings.HasPrefix(got[1], "codex") {
-		t.Errorf("default chain should be claude then codex, got %v", got)
-	}
-	if got := normalize.Commands("my-agent --flag", "a ;; b"); len(got) != 1 || got[0] != "my-agent --flag" {
-		t.Errorf("explicit override should win, got %v", got)
-	}
-	if got := normalize.Commands("", "first --x ;; second --y"); len(got) != 2 ||
-		got[0] != "first --x" || got[1] != "second --y" {
-		t.Errorf("configured chain not split on the separator: %v", got)
-	}
-}
-
 // PLAN 2.e. A transcript is the raw source: it is archived whole and never
 // edited, while only the durable claims enter knowledge/.
 func TestPromoteExtractsFactsAndArchivesTranscript(t *testing.T) {

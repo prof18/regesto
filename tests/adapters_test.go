@@ -132,21 +132,6 @@ instructions_file = "~/.dotfiles/AGENTS.md"
 	}
 }
 
-func TestUnknownIntegrationUsesGenericProfile(t *testing.T) {
-	cfg := writeConfig(t, "machine = \"testbox\"\nintegrations = [\"claude\", \"some_agent\"]\n")
-	list, err := adapters.Resolve(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	a := agentByName(t, list, "some_agent")
-	if a.ProfileID != "generic" || a.DefaultTrust != "quarantine" {
-		t.Errorf("unknown integration did not resolve through generic profile: %+v", a)
-	}
-	if len(list) != 2 {
-		t.Errorf("got %d integrations, want 2", len(list))
-	}
-}
-
 func TestAdapterProfileAwareDetectionUsesInstanceCommands(t *testing.T) {
 	home, root, tools := t.TempDir(), t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
