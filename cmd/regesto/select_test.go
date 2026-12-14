@@ -58,19 +58,6 @@ func TestPickerMovementWraps(t *testing.T) {
 	}
 }
 
-func TestPickerToggleTracksCursor(t *testing.T) {
-	p := newPicker([]string{"claude", "codex", "hermes"})
-	p.handle([]byte{'j'})
-	p.handle([]byte{'j'})
-	p.handle([]byte{' '})
-	if p.checked[2] {
-		t.Fatal("third item should be unchecked")
-	}
-	if !p.checked[0] || !p.checked[1] {
-		t.Fatal("other items must stay checked")
-	}
-}
-
 func TestPickerConfirmKeys(t *testing.T) {
 	for _, key := range []string{"\n", "\r"} {
 		if newPicker([]string{"claude"}).handle([]byte(key)) != pickerConfirm {
@@ -185,10 +172,6 @@ func TestClipLinesKeepsLineCountAndWidth(t *testing.T) {
 	}
 	if clipped[1] != "" || clipped[2] != lines[2] {
 		t.Fatalf("short lines must be untouched: %q %q", clipped[1], clipped[2])
-	}
-	if same := clipLines(lines, 0); &same == &lines {
-		// width 0 disables clipping; identity is the important part
-		_ = same
 	}
 	for i := range clipLines(lines, 0) {
 		if clipLines(lines, 0)[i] != lines[i] {

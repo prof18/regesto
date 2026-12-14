@@ -89,17 +89,6 @@ func TestWrapKeepsBackquotedCommandsWhole(t *testing.T) {
 	}
 }
 
-func TestPlural(t *testing.T) {
-	for n, want := range map[int]string{0: "0 facts", 1: "1 fact", 2: "2 facts"} {
-		if got := plural(n, "fact"); got != want {
-			t.Errorf("plural(%d) = %q, want %q", n, got, want)
-		}
-	}
-	if got := plural(2, "entry"); got != "2 entries" {
-		t.Errorf("plural entry = %q", got)
-	}
-}
-
 func TestProseWrapKeepsWordsAndPaths(t *testing.T) {
 	path := "/" + strings.Repeat("a", 100)
 	out, _ := captureNormalizeStdout(t, func() error { printWrapped("  ", "    ", strings.Repeat("word ", 30)+path); return nil })

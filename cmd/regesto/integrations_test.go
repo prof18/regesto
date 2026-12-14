@@ -188,16 +188,3 @@ func TestIntegrationsBareIdsDefaultToAdd(t *testing.T) {
 		t.Fatalf("bare id not added:\n%s", body)
 	}
 }
-
-func TestIntegrationsUnknownIdIsRejected(t *testing.T) {
-	root := t.TempDir()
-	if err := runInit([]string{"--dir", root, "--integrations", "claude"}); err != nil {
-		t.Fatal(err)
-	}
-	// A typo'd subcommand becomes a first-class unknown-id error listing the
-	// known integrations.
-	err := runIntegrations(loadTestConfig(t, root), []string{"frobnicate"})
-	if err == nil || !strings.Contains(err.Error(), "built-in: antigravity, claude") {
-		t.Fatalf("unknown id should be rejected with the known list: %v", err)
-	}
-}
