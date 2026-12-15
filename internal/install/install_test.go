@@ -92,6 +92,13 @@ func TestInstructionsGroupOwnersBackupOnceAndBecomeCurrent(t *testing.T) {
 	if len(result.Backups) != 1 || filepath.Dir(result.Backups[0]) != targetDir {
 		t.Fatalf("backups = %v, want one beside target", result.Backups)
 	}
+	backup, err := os.ReadFile(result.Backups[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(backup) != "foreign instructions\n" {
+		t.Fatalf("backup holds %q, want the original instructions", backup)
+	}
 	body, err := os.ReadFile(target)
 	if err != nil {
 		t.Fatal(err)
