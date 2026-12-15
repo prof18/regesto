@@ -122,10 +122,8 @@ func agentSnapshot(t *testing.T, home string) map[string]string {
 
 func runInstallJSON(t *testing.T, cfgPath string, args ...string) installJSON {
 	t.Helper()
-	cmdArgs := append([]string{"run", "./cmd/regesto", "--config", cfgPath, "install", "--json"}, args...)
-	cmd := exec.Command("go", cmdArgs...)
-	cmd.Dir = repoRoot(t)
-	cmd.Env = append(os.Environ(), "HOME="+os.Getenv("HOME"), "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	cmdArgs := append([]string{"--config", cfgPath, "install", "--json"}, args...)
+	cmd := regestoCommand(t, cmdArgs...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {

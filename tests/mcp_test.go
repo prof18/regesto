@@ -6,9 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -500,9 +498,7 @@ func TestMCPToolExecutionFailureUsesToolResult(t *testing.T) {
 
 func TestMCPCommandStdoutIsOnlyJSONRPC(t *testing.T) {
 	cfg := mcpFixture(t)
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfg.Path, "mcp")
-	_, file, _, _ := runtime.Caller(0)
-	cmd.Dir = filepath.Dir(filepath.Dir(file))
+	cmd := regestoCommand(t, "--config", cfg.Path, "mcp")
 	cmd.Stdin = strings.NewReader(readyTranscript(t) + rpcRequest(t, 2, "tools/list", map[string]any{}))
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

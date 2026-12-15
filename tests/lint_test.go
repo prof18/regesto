@@ -5,7 +5,6 @@ package tests
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -97,9 +96,7 @@ func TestLintCommandFailsForTitleAboveHardLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfg.Path, "lint", "--quiet")
-	cmd.Dir = repoRoot(t)
-	cmd.Env = append(os.Environ(), "GOTELEMETRY=off", "GOCACHE="+t.TempDir())
+	cmd := regestoCommand(t, "--config", cfg.Path, "lint", "--quiet")
 	out, err := cmd.CombinedOutput()
 	if err == nil {
 		t.Fatalf("lint accepted a title above the hard limit:\n%s", out)

@@ -431,9 +431,7 @@ func TestKnownHookFailuresRemainHostValidAndUnknownProtocolErrors(t *testing.T) 
 
 func TestHookCLIUsesExactProtocolFraming(t *testing.T) {
 	cfg, cwd := hookConfig(t)
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfg.Path, "hook", "hermes-pre-llm-v1")
-	cmd.Dir = repoRoot(t)
-	cmd.Env = append(os.Environ(), "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	cmd := regestoCommand(t, "--config", cfg.Path, "hook", "hermes-pre-llm-v1")
 	cmd.Stdin = bytes.NewReader(hookFixture(t, "hermes-first.json", cwd))
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -447,9 +445,7 @@ func TestHookCLIUsesExactProtocolFraming(t *testing.T) {
 }
 
 func TestHookCLIConfigFailureStillUsesHostValidFraming(t *testing.T) {
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", filepath.Join(t.TempDir(), "missing.toml"), "hook", "hermes-pre-llm-v1")
-	cmd.Dir = repoRoot(t)
-	cmd.Env = append(os.Environ(), "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	cmd := regestoCommand(t, "--config", filepath.Join(t.TempDir(), "missing.toml"), "hook", "hermes-pre-llm-v1")
 	cmd.Stdin = strings.NewReader(`{"cwd":"/tmp","session_id":"s","extra":{"is_first_turn":true}}`)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

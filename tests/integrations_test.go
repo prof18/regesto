@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -163,8 +162,7 @@ func TestConfigWithoutListUsesEmptyIntegrations(t *testing.T) {
 	if err := os.WriteFile(path, []byte("machine = \"fixture-box\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", path, "config")
-	cmd.Dir = repoRoot(t)
+	cmd := regestoCommand(t, "--config", path, "config")
 	cmd.Env = append(os.Environ(), "REGESTO_MACHINE=fixture-box")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -334,8 +332,7 @@ func TestIntegrationDuplicateIDsAreRejected(t *testing.T) {
 
 func TestIntegrationConfigJSON(t *testing.T) {
 	home := t.TempDir()
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", configFixture(t, "generic-profile.toml"), "config", "--json")
-	cmd.Dir = repoRoot(t)
+	cmd := regestoCommand(t, "--config", configFixture(t, "generic-profile.toml"), "config", "--json")
 	cmd.Env = append(os.Environ(), "HOME="+home, "REGESTO_MACHINE=fixture-box")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -359,8 +356,7 @@ func TestIntegrationConfigJSON(t *testing.T) {
 
 func TestIntegrationConfigTextOutputUsesIntegrationVocabulary(t *testing.T) {
 	home := t.TempDir()
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", configFixture(t, "generic-profile.toml"), "config")
-	cmd.Dir = repoRoot(t)
+	cmd := regestoCommand(t, "--config", configFixture(t, "generic-profile.toml"), "config")
 	cmd.Env = append(os.Environ(), "HOME="+home, "REGESTO_MACHINE=fixture-box")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -393,8 +389,7 @@ func TestIntegrationUpgradeUsesProfileAwareNewVocabulary(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(tools, "custom-agent"), []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", filepath.Join(root, "config.toml"), "upgrade", "--dry-run")
-	cmd.Dir = repoRoot(t)
+	cmd := regestoCommand(t, "--config", filepath.Join(root, "config.toml"), "upgrade", "--dry-run")
 	cmd.Env = append(os.Environ(), "PATH="+tools+":"+os.Getenv("PATH"))
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

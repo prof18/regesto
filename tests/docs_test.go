@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -187,9 +186,8 @@ func TestDocsInitEmitsCanonicalIntegrationVocabulary(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := filepath.Join(t.TempDir(), "kb")
-	cmd := exec.Command("go", "run", "./cmd/regesto", "init", "--dir", root, "--machine", "docsbox")
-	cmd.Dir = repoRoot(t)
-	cmd.Env = append(os.Environ(), "HOME="+home, "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	cmd := regestoCommand(t, "init", "--dir", root, "--machine", "docsbox")
+	cmd.Env = append(os.Environ(), "HOME="+home)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -211,9 +209,8 @@ func TestDocsInitEmitsCanonicalIntegrationVocabulary(t *testing.T) {
 func TestDocsInitWithoutDetectionKeepsCanonicalIntegrationVocabulary(t *testing.T) {
 	home := t.TempDir()
 	root := filepath.Join(t.TempDir(), "kb")
-	cmd := exec.Command("go", "run", "./cmd/regesto", "init", "--dir", root, "--machine", "emptybox")
-	cmd.Dir = repoRoot(t)
-	cmd.Env = append(os.Environ(), "HOME="+home, "PATH=/usr/bin:/bin", "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	cmd := regestoCommand(t, "init", "--dir", root, "--machine", "emptybox")
+	cmd.Env = append(os.Environ(), "HOME="+home, "PATH=/usr/bin:/bin")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {

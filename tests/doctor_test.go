@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -69,11 +68,10 @@ type doctorJSON struct {
 
 func runDoctorJSON(t *testing.T, cfgPath string, extra ...string) (doctorJSON, []byte) {
 	t.Helper()
-	args := []string{"run", "./cmd/regesto", "--config", cfgPath, "doctor", "--json"}
+	args := []string{"--config", cfgPath, "doctor", "--json"}
 	args = append(args, extra...)
-	cmd := exec.Command("go", args...)
-	cmd.Dir = repoRoot(t)
-	cmd.Env = append(os.Environ(), "PATH=/usr/bin:/bin", "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	cmd := regestoCommand(t, args...)
+	cmd.Env = append(os.Environ(), "PATH=/usr/bin:/bin")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -258,9 +256,7 @@ func TestDoctorCopilotCapabilitiesAndDeterministicPlan(t *testing.T) {
 	if got.Status != "warning" || len(got.Integrations) != 1 || got.Integrations[0].ID != "copilot" {
 		t.Fatalf("uninstalled copilot diagnostic = %q %+v", got.Status, got.Integrations)
 	}
-	installCmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfgPath, "install")
-	installCmd.Dir = repoRoot(t)
-	installCmd.Env = append(os.Environ(), "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	installCmd := regestoCommand(t, "--config", cfgPath, "install")
 	if out, err := installCmd.CombinedOutput(); err != nil {
 		t.Fatalf("copilot install: %v\n%s", err, out)
 	}
@@ -304,9 +300,7 @@ func TestDoctorCursorCapabilitiesAndDeterministicPlan(t *testing.T) {
 	if got.Status != "warning" || len(got.Integrations) != 1 || got.Integrations[0].ID != "cursor" {
 		t.Fatalf("uninstalled cursor diagnostic = %q %+v", got.Status, got.Integrations)
 	}
-	installCmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfgPath, "install")
-	installCmd.Dir = repoRoot(t)
-	installCmd.Env = append(os.Environ(), "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	installCmd := regestoCommand(t, "--config", cfgPath, "install")
 	if out, err := installCmd.CombinedOutput(); err != nil {
 		t.Fatalf("cursor install: %v\n%s", err, out)
 	}
@@ -347,9 +341,7 @@ func TestDoctorAntigravityCapabilitiesAndDeterministicPlan(t *testing.T) {
 	if got.Status != "warning" || len(got.Integrations) != 1 || got.Integrations[0].ID != "antigravity" {
 		t.Fatalf("uninstalled antigravity diagnostic = %q %+v", got.Status, got.Integrations)
 	}
-	installCmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfgPath, "install")
-	installCmd.Dir = repoRoot(t)
-	installCmd.Env = append(os.Environ(), "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	installCmd := regestoCommand(t, "--config", cfgPath, "install")
 	if out, err := installCmd.CombinedOutput(); err != nil {
 		t.Fatalf("antigravity install: %v\n%s", err, out)
 	}
@@ -470,9 +462,8 @@ func TestDoctorTextPrintsTrustAndGlobalRemediation(t *testing.T) {
 	if err := os.WriteFile(cfgPath, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfgPath, "doctor", "--verbose")
-	cmd.Dir = repoRoot(t)
-	cmd.Env = append(os.Environ(), "PATH=/usr/bin:/bin", "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	cmd := regestoCommand(t, "--config", cfgPath, "doctor", "--verbose")
+	cmd.Env = append(os.Environ(), "PATH=/usr/bin:/bin")
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Run(); err != nil {
@@ -536,9 +527,7 @@ func TestDoctorOpencodeHookCapabilityDegrades(t *testing.T) {
 	if uninstalled.Status != "warning" || len(uninstalled.Integrations) != 1 || uninstalled.Integrations[0].ID != "opencode" {
 		t.Fatalf("uninstalled opencode diagnostic = %q %+v", uninstalled.Status, uninstalled.Integrations)
 	}
-	installCmd := exec.Command("go", "run", "./cmd/regesto", "--config", cfgPath, "install")
-	installCmd.Dir = repoRoot(t)
-	installCmd.Env = append(os.Environ(), "GOTELEMETRY=off", "GOCACHE="+t.TempDir(), "GOPATH="+t.TempDir())
+	installCmd := regestoCommand(t, "--config", cfgPath, "install")
 	if out, err := installCmd.CombinedOutput(); err != nil {
 		t.Fatalf("opencode install: %v\n%s", err, out)
 	}
