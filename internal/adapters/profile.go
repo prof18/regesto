@@ -210,7 +210,7 @@ func validateProfile(p Profile, source, fileID string) error {
 		if !oneOf(h.Protocol, "antigravity-pre-invocation-v1", "claude-session-start-v1", "copilot-session-start-v1", "cursor-session-start-v1", "hermes-pre-llm-v1", "opencode-chat-message-v1", "pi-before-agent-start-v1", "none") {
 			return fmt.Errorf("%s: unknown hook protocol %q", source, h.Protocol)
 		}
-		if !oneOf(h.Registrar, "antigravity-hooks-json-v1", "claude-settings-json-v1", "copilot-hooks-json-v1", "cursor-hooks-json-v1", "hermes-config-yaml-v1", "opencode-plugin-file-v1", "pi-extension-file-v1", "manual", "none") {
+		if !oneOf(h.Registrar, "amp-plugin-file-v1", "antigravity-hooks-json-v1", "claude-settings-json-v1", "copilot-hooks-json-v1", "cursor-hooks-json-v1", "hermes-config-yaml-v1", "opencode-plugin-file-v1", "pi-extension-file-v1", "manual", "none") {
 			return fmt.Errorf("%s: unknown hook registrar %q", source, h.Registrar)
 		}
 		if h.Settings != "" {
@@ -225,6 +225,12 @@ func validateProfile(p Profile, source, fileID string) error {
 			}
 		}
 		switch h.Registrar {
+		case "amp-plugin-file-v1":
+			// Amp's plugin reuses the Claude protocol: a JSON payload naming the
+			// working directory in, plain-text context out.
+			if h.Protocol != "claude-session-start-v1" || h.Settings == "" {
+				return fmt.Errorf("%s: amp-plugin-file-v1 requires claude-session-start-v1 and settings", source)
+			}
 		case "antigravity-hooks-json-v1":
 			if h.Protocol != "antigravity-pre-invocation-v1" || h.Settings == "" {
 				return fmt.Errorf("%s: antigravity-hooks-json-v1 requires antigravity-pre-invocation-v1 and settings", source)
@@ -452,7 +458,7 @@ func resolveProfile(cfg *config.Config, id string, p Profile, values map[string]
 		return a, err
 	}
 	// SettingsFile is the flat projection used by text diagnostics.
-	if len(a.Hooks) > 0 && (a.Hooks[0].Registrar == "antigravity-hooks-json-v1" || a.Hooks[0].Registrar == "claude-settings-json-v1" || a.Hooks[0].Registrar == "copilot-hooks-json-v1" || a.Hooks[0].Registrar == "cursor-hooks-json-v1" || a.Hooks[0].Registrar == "opencode-plugin-file-v1" || a.Hooks[0].Registrar == "pi-extension-file-v1") {
+	if len(a.Hooks) > 0 && (a.Hooks[0].Registrar == "amp-plugin-file-v1" || a.Hooks[0].Registrar == "antigravity-hooks-json-v1" || a.Hooks[0].Registrar == "claude-settings-json-v1" || a.Hooks[0].Registrar == "copilot-hooks-json-v1" || a.Hooks[0].Registrar == "cursor-hooks-json-v1" || a.Hooks[0].Registrar == "opencode-plugin-file-v1" || a.Hooks[0].Registrar == "pi-extension-file-v1") {
 		a.SettingsFile = a.Hooks[0].Settings
 	}
 	return a, nil

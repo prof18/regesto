@@ -32,8 +32,8 @@ schema breaks on demand.
 
 **3. Agents consult them.** On most clients a session-start hook injects the slice of the
 base that matches the current project, so an agent does not have to remember to look.
-Mid-task it can search with `regesto search` or `regesto mcp`. Antigravity, Claude Code,
-Codex, Copilot, Hermes, OpenCode, and Pi are built in; any other client connects through
+Mid-task it can search with `regesto search` or `regesto mcp`. Amp, Antigravity, Claude
+Code, Codex, Copilot, Cursor, Hermes, OpenCode, and Pi are built in; any other client connects through
 skills, MCP, or conversation exports.
 
 **4. You keep them.** The base is a folder of Markdown you own and version in Git. It
@@ -173,6 +173,7 @@ optional.
 
 | Agent | How it consults Regesto | Setup notes |
 |---|---|---|
+| Amp | An auto-discovered plugin injects relevant context, hidden, on the first prompt of each thread | [Amp setup](docs/setup-amp.md) |
 | Antigravity | A first-invocation hook injects relevant context as JSON steps before the first model call of each conversation | [Antigravity setup](docs/setup-antigravity.md) |
 | Claude Code | A session-start hook injects relevant context automatically | [Claude Code setup](docs/setup-claude-code.md) |
 | Hermes | A first-turn hook injects relevant context when its hook registration is current | [Hermes setup](docs/setup-hermes.md) |
@@ -182,7 +183,7 @@ optional.
 | OpenCode | An auto-discovered plugin injects relevant context on the first message of each session | [OpenCode setup](docs/setup-opencode.md) |
 | Pi | An auto-discovered extension injects relevant context on the first prompt of each session | [Pi setup](docs/setup-pi.md) |
 
-Antigravity, Claude, Copilot, Cursor, Hermes, OpenCode, and Pi can enforce consultation at
+Amp, Antigravity, Claude, Copilot, Cursor, Hermes, OpenCode, and Pi can enforce consultation at
 their supported hook boundaries. Codex has no equivalent built-in startup hook, so its
 consultation is instruction-driven. The [integration matrix](docs/agent-integration.md)
 contains the exact capability reference.
@@ -222,8 +223,8 @@ after that. To bring in that existing memory as well, answer yes when `regesto i
 it, or run `regesto harvest --backfill` once. It lands in `inbox/` like any other capture,
 and the next `regesto cycle` turns it into facts.
 
-Harvest reads Claude Code, Codex, and Hermes memory. Antigravity, Copilot, OpenCode, and Pi
-keep no memory files, so harvest has nothing to collect from them.
+Harvest reads Claude Code, Codex, and Hermes memory. Amp, Antigravity, Copilot, OpenCode, and
+Pi keep no memory files, so harvest has nothing to collect from them.
 
 On macOS, `schedule install` uses launchd. On other systems, schedule `regesto harvest`
 and `regesto cycle` with your preferred job runner.
@@ -232,7 +233,7 @@ and `regesto cycle` with your preferred job runner.
 
 When a cycle is failing, `regesto context` on the machine that runs it puts the failure
 reason and start time at the top of agent context. It also tells the agent to treat
-generated indexes as stale. Antigravity, Claude, Copilot, Hermes, OpenCode, and Pi receive
+generated indexes as stale. Amp, Antigravity, Claude, Copilot, Hermes, OpenCode, and Pi receive
 that warning through their context hooks. Codex has no startup hook, so use `regesto
 context` or `regesto schedule status` when diagnosing its instance.
 

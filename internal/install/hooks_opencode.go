@@ -11,11 +11,12 @@ import (
 
 const opencodePluginRelative = "adapters/opencode/plugins/regesto.ts"
 const piExtensionRelative = "adapters/pi/extensions/regesto.ts"
+const ampPluginRelative = "adapters/amp/plugins/regesto.ts"
 
 // launcherRelatives are the adapter files whose presence in a host's
 // auto-discovered directory is the whole hook registration. Hosts that work
 // this way get a linked launcher instead of a settings edit.
-var launcherRelatives = []string{opencodePluginRelative, piExtensionRelative}
+var launcherRelatives = []string{opencodePluginRelative, piExtensionRelative, ampPluginRelative}
 
 // planOpencodePluginLink installs the OpenCode plugin as a symlink into the
 // directory OpenCode auto-discovers. OpenCode has no settings-file hook
@@ -32,6 +33,13 @@ func planOpencodePluginLink(p *Plan, agent adapters.Agent, hook adapters.Hook, s
 // linked launcher is the registration.
 func planPiExtensionLink(p *Plan, agent adapters.Agent, hook adapters.Hook, sourceRoot string) (Item, error) {
 	return planLauncherLink(p, agent, hook, sourceRoot, piExtensionRelative)
+}
+
+// planAmpPluginLink installs the Amp plugin as a symlink into
+// ~/.config/amp/plugins/, the directory Amp auto-discovers system plugins
+// from. Like OpenCode and pi, the linked launcher is the registration.
+func planAmpPluginLink(p *Plan, agent adapters.Agent, hook adapters.Hook, sourceRoot string) (Item, error) {
+	return planLauncherLink(p, agent, hook, sourceRoot, ampPluginRelative)
 }
 
 // planLauncherLink plans the symlink of one adapter launcher file into a

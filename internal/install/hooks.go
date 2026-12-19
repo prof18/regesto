@@ -55,6 +55,14 @@ func planHooks(p *Plan, agents []adapters.Agent, sourceRoot string) error {
 				if err := appendSharedHookItem(p, item); err != nil {
 					return err
 				}
+			case "amp-plugin-file-v1":
+				item, err := planAmpPluginLink(p, agent, hook, sourceRoot)
+				if err != nil {
+					return err
+				}
+				if err := appendSharedHookItem(p, item); err != nil {
+					return err
+				}
 			case "pi-extension-file-v1":
 				item, err := planPiExtensionLink(p, agent, hook, sourceRoot)
 				if err != nil {

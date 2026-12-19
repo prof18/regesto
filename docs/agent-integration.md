@@ -19,6 +19,7 @@ doctor` show their resolved local values.
 <!-- regesto:profile-matrix:start -->
 | Profile | Display name | Detection | Skills | Instructions | Hooks | Memory | Exclusions | Default trust |
 |---|---|---|---|---|---|---|---|---|
+| `amp` | Amp | paths=`~/.config/amp`; commands=`amp` | variant=`portable`; targets=`~/.agents/skills` | targets=`~/.config/amp/AGENTS.md`; create=`true` | `claude-session-start-v1` / `amp-plugin-file-v1` / `~/.config/amp/plugins/regesto.ts` | `none` | none | `supervised` |
 | `antigravity` | Antigravity CLI | paths=`~/.gemini/antigravity-cli`; commands=`agy` | variant=`portable`; targets=`~/.gemini/antigravity-cli/skills` | targets=`~/.gemini/GEMINI.md`; create=`true` | `antigravity-pre-invocation-v1` / `antigravity-hooks-json-v1` / `~/.gemini/config/hooks.json` | `none` | none | `supervised` |
 | `claude` | Claude Code | paths=`~/.claude`; commands=`claude` | variant=`portable`; targets=`~/.claude/skills` | targets=`~/.claude/CLAUDE.md`; create=`false` | `claude-session-start-v1` / `claude-settings-json-v1` / `~/.claude/settings.json` | `markdown-glob-v1` / `~/.claude/projects/*/memory` | none | `supervised` |
 | `codex` | Codex | paths=`~/.codex`; commands=`codex` | variant=`portable`; targets=`~/.agents/skills`; previous=`~/.codex/skills` | targets=`~/.codex/AGENTS.md`; create=`false` | none | `markdown-glob-v1` / `~/.codex/memories` | `raw_memories.md` | `supervised` |
@@ -34,8 +35,9 @@ doctor` show their resolved local values.
 memory capabilities so absence remains visible. Codex also excludes `raw_memories.md` from
 harvest; exclusions and all raw profile fields are available in the profile JSON.
 
-Codex, Copilot, OpenCode, and pi all read the shared `~/.agents/skills` directory as well
-as their own, so their profiles install there and one copy of each skill serves all four.
+Amp, Codex, Copilot, OpenCode, and pi all read the shared `~/.agents/skills` directory as
+well as their own, so their profiles install there and one copy of each skill serves all
+five.
 Claude Code, Antigravity, and Cursor do not read it, and Hermes reads it only when added
 to its `skills.external_dirs`, so those keep their own directories.
 
@@ -48,18 +50,19 @@ Every built-in integration installs the same skill text. A machine that links
 no host loads a Regesto skill twice — except OpenCode, where those stay separate
 directories (see below).
 
-Five profiles declare `memory: none`, because harvest reads markdown and their sessions
+Six profiles declare `memory: none`, because harvest reads markdown and their sessions
 are in another format:
 
 | Profile | Native session store |
 |---|---|
+| `amp` | threads stored by Amp's server, not on disk |
 | `copilot` | SQLite |
 | `antigravity` | JSONL plus SQLite under `~/.gemini/antigravity-cli/brain/` |
 | `opencode` | structured JSON under `~/.local/share/opencode` |
 | `pi` | structured files under `~/.pi/agent/sessions/` |
 
-All four get an instructions file Regesto creates (`create: true`), because none of them
-ships one. Copilot, OpenCode, and pi take the shared `~/.agents/skills`; Antigravity keeps
+Amp, Copilot, Antigravity, OpenCode, and pi get an instructions file Regesto creates
+(`create: true`), because none of them ships one. Amp, Copilot, OpenCode, and pi take the shared `~/.agents/skills`; Antigravity keeps
 its own global `~/.gemini/antigravity-cli/skills`. The rest is per host:
 
 - **Copilot** registers its hook in a Regesto-owned file,
@@ -74,6 +77,14 @@ its own global `~/.gemini/antigravity-cli/skills`. The rest is per host:
   `~/.pi/agent/extensions/`, so Regesto links a launcher into each, and the linked file
   locates the instance itself. Pi also auto-discovers `~/.pi/agent/skills`, and OpenCode
   loads `~/.claude/skills` and `~/.config/opencode/skills` for Claude Code compatibility.
+- **Amp** registers by presence too: it auto-discovers system plugins in
+  `~/.config/amp/plugins/` and runs them with Bun, one plugin process per workspace
+  folder. The launcher's `agent.start` handler adds the context, hidden, to the first
+  prompt of each thread: the one with no assistant reply before it in the transcript, so
+  a plugin reload never injects twice. It reads the thread's folder from the plugin's
+  `workspaceRoot` (on a runner that serves many folders, each folder has its own plugin
+  process) and speaks the `claude-session-start-v1` protocol, whose JSON `cwd` payload and
+  plain-text output are exactly what Amp needs.
 - **OpenCode**'s single launcher speaks both host APIs without host-package imports:
   OpenCode 2 reads its `setup()` and registers the prompt-admission hook, while OpenCode 1
   (1.18.29 or newer) calls its `server()` for the `chat.message` hook. Where
@@ -91,6 +102,7 @@ its own global `~/.gemini/antigravity-cli/skills`. The rest is per host:
 | Hermes | first `pre_llm_call` per session injects JSON context | deterministic on the first turn when registration is current | protocol, session-bound, YAML recipe, allowlist, and installer contract tests; live-host verification is release evidence |
 | OpenCode | first user message per session injects context through the Regesto plugin | deterministic on the first turn of each session when the plugin link is current | protocol, link, fail-open, and installer contract tests; live-host verification is release evidence |
 | Pi | first `before_agent_start` per session injects a persistent custom message | deterministic on the first turn of each session when the extension link is current | protocol, link, fail-open, and installer contract tests; live-host verification is release evidence |
+| Amp | first prompt of each thread gets hidden context through the Regesto plugin's `agent.start` handler | deterministic on the first turn of each thread when the plugin link is current | link and installer contract tests; the protocol's own tests; live-host verification is release evidence |
 | Codex | always-loaded instructions plus portable skills | advisory, not enforced | renderer and installer contract tests |
 | Generic/custom | whichever declared targets and supported protocol the instance profile supplies | determined by declared capabilities | profile validation, renderer, and installer contract tests |
 

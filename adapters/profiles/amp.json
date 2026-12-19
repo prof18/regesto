@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "amp",
+  "display_name": "Amp",
+  "detect": {"paths": ["~/.config/amp"], "commands": ["amp"]},
+  "skills": {"targets": ["~/.agents/skills"], "variant": "portable"},
+  "instructions": {"targets": ["~/.config/amp/AGENTS.md"], "create": true},
+  "hooks": [{"protocol": "claude-session-start-v1", "registrar": "amp-plugin-file-v1", "settings": "~/.config/amp/plugins/regesto.ts"}],
+  "memory": [{"kind": "none"}],
+  "default_trust": "supervised"
+}

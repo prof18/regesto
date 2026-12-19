@@ -91,7 +91,7 @@ func TestIntegrationsAddRejectsUnknownAndWritesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = runIntegrations(loadTestConfig(t, root), []string{"add", "nosuch"})
-	if err == nil || !strings.Contains(err.Error(), "built-in: antigravity, claude") {
+	if err == nil || !strings.Contains(err.Error(), "built-in: amp, antigravity, claude") {
 		t.Fatalf("unknown id should be rejected with the known list: %v", err)
 	}
 	after, _ := os.ReadFile(filepath.Join(root, config.FileName))
