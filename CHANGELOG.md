@@ -4,6 +4,15 @@ What changed, for the people using it. Each release's section is what the releas
 publishes as its notes — the local release scripts read it from here and refuse to prepare
 or publish a version that has no section, so this file cannot fall behind.
 
+## 0.8.5
+
+**A `[projects]` path can name many folders at once.** In a full path under `[projects]` in
+`config.toml`, `*` now matches any one folder, and the value `*` uses the name of the folder
+it matched. One line such as `"/home/me/work/*/agent" = "*"` names the `agent` folder of
+every project in a workspace that keeps one folder per project, where that folder has no
+git remote and would otherwise be filed under its own name. See
+[How a folder gets its project name](README.md#how-a-folder-gets-its-project-name).
+
 ## 0.8.4
 
 **Cursor is a built-in integration.** `regesto install` can link portable skills into
