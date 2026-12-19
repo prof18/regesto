@@ -13,6 +13,7 @@ import (
 
 	"github.com/prof18/regesto/internal/config"
 	"github.com/prof18/regesto/internal/index"
+	"github.com/prof18/regesto/internal/lint"
 	"github.com/prof18/regesto/internal/project"
 )
 
@@ -294,6 +295,50 @@ func TestResolveProjectFallsBackToBasename(t *testing.T) {
 	}
 	if got := project.Resolve(cfg, plain); got.Name != "notarepo" {
 		t.Errorf("non-repo dir resolved to %q, want notarepo", got.Name)
+	}
+}
+
+// Some workspaces keep each project in one folder that holds its repositories
+// and a folder with no git remote, such as one an agent runs in for the whole
+// project. A path with * in [projects] names every such folder at once;
+// without it each one resolves to its own folder name.
+func TestPathPatternNamesFolderAfterMatchedSegment(t *testing.T) {
+	workspace := t.TempDir()
+	agent := filepath.Join(workspace, "aurora-2", "agent")
+	notes := filepath.Join(workspace, "notes", "beacon")
+	repo := filepath.Join(workspace, "aurora-2", "repos", "beacon")
+	for _, dir := range []string{agent, notes, repo} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitInit(t, repo)
+	run(t, repo, "git", "remote", "add", "origin", "git@github.com:someone/beacon.git")
+
+	configPath := filepath.Join(t.TempDir(), "config.toml")
+	text := "[projects]\n\"aurora-2\" = \"aurora\"\n\"" + filepath.Join(workspace, "*", "agent") + "\" = \"*\"\n"
+	if err := os.WriteFile(configPath, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The matched folder aurora-2 goes through [projects] like any derived name.
+	if got := project.Resolve(cfg, agent); got.Name != "aurora" {
+		t.Errorf("aurora-2/agent resolved to %q (%s), want aurora", got.Name, got.How)
+	}
+	// A folder the pattern does not match keeps its own name.
+	if got := project.Resolve(cfg, notes); got.Name != "beacon" || got.How != "dir-basename" {
+		t.Errorf("notes/beacon resolved to %q (%s), want beacon from its folder name", got.Name, got.How)
+	}
+	// A repository keeps the name its remote gives it.
+	if got := project.Resolve(cfg, repo); got.Name != "beacon" || got.How != "git-remote" {
+		t.Errorf("repos/beacon resolved to %q (%s), want beacon from its remote", got.Name, got.How)
+	}
+	// The * value is a rule, not a project name to offer a model.
+	if known := strings.Join(lint.KnownProjects(cfg, nil), " "); known != "aurora" {
+		t.Errorf("known projects = %q, want only aurora", known)
 	}
 }
 

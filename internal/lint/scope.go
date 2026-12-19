@@ -129,7 +129,8 @@ func KnownProjects(cfg *config.Config, all []facts.Fact) []string {
 	// Canonical targets from config first: these are correct even before any
 	// fact uses them.
 	for alias, canonical := range cfg.Projects {
-		if canonical != alias {
+		// A path pattern's * value means "the folder it matched", not a name.
+		if canonical != alias && canonical != "*" {
 			add(canonical)
 		}
 	}

@@ -371,9 +371,11 @@ func instanceConfig(chosen []string) string {
 # Remove the leading # to turn a setting on.
 
 # Only if a project gets the wrong name. Projects are named after their git
-# remote; map a folder name here, e.g. for a repo with no remote.
+# remote; map a folder name or full path here. In a path, * matches one
+# folder, and the value * uses the name of the folder it matched.
 # [projects]
 # "my-app-fork" = "my-app"
+# "/home/me/work/*/agent" = "*"
 
 # Only if this folder is synced across several machines: the one machine that
 # processes the inbox. Without it, every machine does.

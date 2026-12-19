@@ -9,6 +9,7 @@ package project
 import (
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/prof18/regesto/internal/config"
@@ -40,6 +41,9 @@ func Resolve(cfg *config.Config, dir string) Resolution {
 		if mapped, ok := cfg.Projects[abs]; ok {
 			return Resolution{Name: mapped, How: "config-path", Mapped: true}
 		}
+		if name, ok := matchPathPattern(cfg, abs); ok {
+			return Resolution{Name: name, How: "config-path", Mapped: true}
+		}
 	}
 
 	if remote := gitRemoteBasename(top); remote != "" {
@@ -49,6 +53,40 @@ func Resolve(cfg *config.Config, dir string) Resolution {
 
 	name, mapped := canonical(cfg, filepath.Base(top))
 	return Resolution{Name: name, How: "dir-basename", Mapped: mapped}
+}
+
+// matchPathPattern checks dir against the absolute-path keys in [projects] that
+// hold a * for one folder level, such as /home/me/work/*/agent, which names
+// every agent folder of a workspace that keeps one folder per project. A value
+// of * names the folder after the level the * matched, put through [projects]
+// like any derived name; any other value is the name itself. When several
+// patterns match, the alphabetically first wins, so the answer is stable.
+func matchPathPattern(cfg *config.Config, dir string) (string, bool) {
+	var patterns []string
+	for key := range cfg.Projects {
+		if filepath.IsAbs(key) && strings.Contains(key, "*") {
+			patterns = append(patterns, key)
+		}
+	}
+	sort.Strings(patterns)
+	for _, pattern := range patterns {
+		if ok, err := filepath.Match(pattern, dir); err != nil || !ok {
+			continue
+		}
+		value := cfg.Projects[pattern]
+		if value != "*" {
+			return value, true
+		}
+		// * never matches a separator, so pattern and dir have the same levels.
+		levels := strings.Split(dir, string(filepath.Separator))
+		for i, level := range strings.Split(pattern, string(filepath.Separator)) {
+			if strings.Contains(level, "*") {
+				name, _ := canonical(cfg, levels[i])
+				return name, true
+			}
+		}
+	}
+	return "", false
 }
 
 // canonical applies config.toml's [projects] table, which is what collapses
