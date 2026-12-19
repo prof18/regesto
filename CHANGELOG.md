@@ -4,6 +4,15 @@ What changed, for the people using it. Each release's section is what the releas
 publishes as its notes — the local release scripts read it from here and refuse to prepare
 or publish a version that has no section, so this file cannot fall behind.
 
+## 0.8.6
+
+**Amp is a built-in integration.** `regesto install` links portable skills into the shared
+`~/.agents/skills`, adds a knowledge-base section to `~/.config/amp/AGENTS.md`, and links a
+plugin into `~/.config/amp/plugins/`. On the first prompt of each Amp thread, the plugin
+adds the knowledge-base context for the thread's folder, hidden from the thread view. This
+covers threads from the CLI and from a local runner that serves several folders; threads
+on Amp's cloud orbs do not get it. See [Amp setup](docs/setup-amp.md).
+
 ## 0.8.5
 
 **A `[projects]` path can name many folders at once.** In a full path under `[projects]` in
