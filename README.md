@@ -79,6 +79,33 @@ archive/                           immutable raw sources
 [SCHEMA.md](SCHEMA.md) is the full contract: what a claim is, the four claim types, and how
 supersession works.
 
+## How a folder gets its project name
+
+Regesto names the project of the folder an agent works in, and uses that name to load the
+right facts and to file new ones. Inside a git repository it takes the name of the `origin`
+remote, so every clone and worktree of `aurora` is `aurora` wherever it lives. A folder with
+no remote is named after itself. Run `regesto project -v` in a folder to see its name and
+where it came from.
+
+When a name comes out wrong, set it under `[projects]` in `config.toml`:
+
+```toml
+[projects]
+# Rename: anything named aurora-2 is filed under aurora.
+"aurora-2" = "aurora"
+# One folder, by its full path.
+"/home/me/work/scratch" = "beacon"
+# * matches any one folder; the value * uses the name of the folder it matched.
+"/home/me/work/*/agent" = "*"
+```
+
+The last form suits a workspace that keeps each project in one folder, with its
+repositories and a folder that has no git remote, such as one where an agent runs for the
+whole project. One line names `/home/me/work/aurora/agent` as `aurora`, and the same for
+every other project, while the repositories keep the names their remotes give them. The
+matched folder still goes through the renames above. Full paths and patterns win over the
+remote.
+
 ## Quick start
 
 This path covers the seven built-in integrations named above. For another client, skip
